@@ -1,0 +1,888 @@
+{
+  "name": "Checkpoint 4 - Gmail Contacts Calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        432
+      ],
+      "id": "dcfb3141-192a-4311-a911-d22560300776",
+      "name": "Gmail Trigger - Correo recibido",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VnPLIaR0nVqne5TO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0a9ca50f-edb4-4382-a942-0900a066887c",
+              "name": "request_id",
+              "value": "={{ $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "e25e44c3-390b-4f88-ae7d-ccdb2aac03bf",
+              "name": "email_id",
+              "value": "={{ $json.id ?? $json.messageId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "bc79197b-6db4-46b0-a893-f44aec357928",
+              "name": "thread_id",
+              "value": "={{ $json.threadId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "e4b1f4b1-4477-4461-8e84-50300bd97145",
+              "name": "subject",
+              "value": "={{ $json.subject ?? $json.headers?.subject ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "6cd5387a-f7e9-46b7-8eb6-95de92102c39",
+              "name": "sender",
+              "value": "={{ $json.from?.value?.[0]?.address ?? $json.from ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "406d76aa-0bb2-4621-ac76-64b9dd42a800",
+              "name": "sender_name",
+              "value": "={{ $json.from?.value?.[0]?.name ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "0c3a6b31-81a2-46c6-ab24-ef308d788048",
+              "name": "body_text",
+              "value": "={{ $json.textPlain ?? $json.text ?? $json.snippet ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "9d91f893-afee-4661-bbf2-9eb8a26cb9c7",
+              "name": "received_at",
+              "value": "={{ $now }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        432
+      ],
+      "id": "ac829151-10ff-4118-8e1c-8833b3e4fbe3",
+      "name": "Normalizar correo entrante"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "609fdbcd-bb45-42bb-afbf-4e6f9e912a66",
+              "leftValue": "={{ !((($json.subject || '').toLowerCase().includes('auto-reply')) || (($json.subject || '').toLowerCase().includes('automatic reply')) || (($json.subject || '').toLowerCase().includes('out of office')) || (($json.subject || '').toLowerCase().includes('undeliverable')) || (($json.subject || '').toLowerCase().includes('delivery status notification')) || (($json.sender || '').toLowerCase().includes('no-reply@')) || (($json.sender || '').toLowerCase().includes('noreply@')) || (($json.sender || '').toLowerCase().includes('mailer-daemon@'))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        512,
+        432
+      ],
+      "id": "8e1226d5-ae12-4cb1-a545-0ec624c19ab6",
+      "name": "IF - Correo procesable"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7d664a02-4d27-4a2b-aeff-38ea6456b24b",
+              "name": "status",
+              "value": "ignored",
+              "type": "string"
+            },
+            {
+              "id": "5516070a-e346-4d53-98ff-7b6bfefc3f7f",
+              "name": "reason",
+              "value": "automatic_or_non_reply_email",
+              "type": "string"
+            },
+            {
+              "id": "4f59c673-6f95-4300-938f-1f74fcbe693c",
+              "name": "subject",
+              "value": "={{ $json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "6da54696-5389-41e1-97ed-52b5cb76cc42",
+              "name": "sender",
+              "value": "={{ $json.sender }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        768,
+        640
+      ],
+      "id": "8a5f8de4-bf13-438d-9df7-df9590d5628b",
+      "name": "Correo automatico ignorado"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "fields": [
+          "*"
+        ],
+        "useQuery": true,
+        "query": "={{ $('Normalizar correo entrante').first().json.sender }}"
+      },
+      "type": "n8n-nodes-base.googleContacts",
+      "typeVersion": 1,
+      "position": [
+        768,
+        304
+      ],
+      "id": "d93b2373-9d18-47d2-a94f-88c08724a4ca",
+      "name": "Google Contacts - Buscar por email",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleContactsOAuth2Api": {
+          "id": "MP547BAuVCWhOTGc",
+          "name": "Google Contacts account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5110a4e3-6b3a-48f8-8f1f-bfd95eac7b10",
+              "leftValue": "={{ Boolean($json.resourceName || $json.etag || $json.emailAddresses?.length) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1008,
+        304
+      ],
+      "id": "88ebb5ef-c818-4477-9794-6e12e6d0e3de",
+      "name": "IF - Contacto existe"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f4ca02fb-6e60-49e4-b4ea-72457176c67c",
+              "name": "contact_status",
+              "value": "existing",
+              "type": "string"
+            },
+            {
+              "id": "a662d4c7-39d3-4086-b732-e21d59f4eabd",
+              "name": "contact_id",
+              "value": "={{ $json.resourceName ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "10cb3648-23de-4105-87b6-c63a9c3880d4",
+              "name": "request_id",
+              "value": "={{ $('Normalizar correo entrante').first().json.request_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        192
+      ],
+      "id": "dfd869a3-9a03-4cec-8945-b37a84034194",
+      "name": "Preparar contacto existente"
+    },
+    {
+      "parameters": {
+        "familyName": "={{ $('Normalizar correo entrante').first().json.sender_name || 'Contacto Gmail' }}",
+        "additionalFields": {
+          "emailsUi": {
+            "emailsValues": [
+              {
+                "type": "work",
+                "value": "={{ $('Normalizar correo entrante').first().json.sender }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleContacts",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        432
+      ],
+      "id": "cff7a650-e189-4ade-ada0-118f10c3bf02",
+      "name": "Google Contacts - Crear contacto",
+      "credentials": {
+        "googleContactsOAuth2Api": {
+          "id": "MP547BAuVCWhOTGc",
+          "name": "Google Contacts account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "975a1a61-6064-4b91-a189-d4499d36661d",
+              "name": "contact_status",
+              "value": "created",
+              "type": "string"
+            },
+            {
+              "id": "4c716588-5141-4299-8bf1-afbacd428d84",
+              "name": "contact_id",
+              "value": "={{ $json.resourceName ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c84ce66b-8714-4394-990b-f444185e1a5d",
+              "name": "request_id",
+              "value": "={{ $('Normalizar correo entrante').first().json.request_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1488,
+        432
+      ],
+      "id": "a8daaa34-cd81-4568-80eb-c79c27cf22ec",
+      "name": "Preparar contacto creado"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8c4c49b4-ecaf-42ee-aa54-4032f266e9b0",
+              "name": "request_id",
+              "value": "={{ $('Normalizar correo entrante').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "18b056e4-7950-43a8-87a2-6c6f83afea59",
+              "name": "user_message",
+              "value": "={{ 'Asunto: ' + $('Normalizar correo entrante').first().json.subject + '\\n\\nMensaje:\\n' + $('Normalizar correo entrante').first().json.body_text }}",
+              "type": "string"
+            },
+            {
+              "id": "992ab687-2587-4f03-b2b4-2afd318b5227",
+              "name": "source",
+              "value": "gmail",
+              "type": "string"
+            },
+            {
+              "id": "28fa1aec-100b-44aa-ac80-95131d15a585",
+              "name": "contract_version",
+              "value": "1.0",
+              "type": "string"
+            },
+            {
+              "id": "7f25718e-81e9-41e0-bc8a-1b4da4a50773",
+              "name": "contact_status",
+              "value": "={{ $json.contact_status }}",
+              "type": "string"
+            },
+            {
+              "id": "dbdb9efc-fb9e-42c1-9ad6-df7b95104975",
+              "name": "contact_id",
+              "value": "={{ $json.contact_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1952,
+        288
+      ],
+      "id": "1b51a642-5c82-403a-ac72-8bc1bc489cff",
+      "name": "Input Worker Analisis"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "GnpiaH8KJzwEEqu5",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/GnpiaH8KJzwEEqu5"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{ $json.request_id }}",
+            "user_message": "={{ $json.user_message }}",
+            "source": "={{ $json.source }}",
+            "contract_version": "={{ $json.contract_version }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_message",
+              "displayName": "user_message",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "contract_version",
+              "displayName": "contract_version",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2192,
+        288
+      ],
+      "id": "9fa208ff-6012-4c39-bf1e-0c6480f06c72",
+      "name": "Delegar a Worker Analisis",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5218ce38-ddfe-4e96-8205-f7ad6039fd57",
+              "name": "request_id",
+              "value": "={{ $('Normalizar correo entrante').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "8baea2e5-2897-4a12-9acc-96ea925a51f1",
+              "name": "user_message",
+              "value": "={{ 'CORREO DEL CLIENTE:\\n' + $('Normalizar correo entrante').first().json.body_text + '\\n\\nANALISIS INTERNO:\\n' + JSON.stringify($json.data || {}) }}",
+              "type": "string"
+            },
+            {
+              "id": "2bd78856-4e8d-409e-85a6-d4863bb53c7f",
+              "name": "audience",
+              "value": "Equipo de Operaciones E-commerce",
+              "type": "string"
+            },
+            {
+              "id": "40304993-428b-4f6b-baaf-c6298375b1da",
+              "name": "purpose",
+              "value": "Preparar respuesta para revision humana antes de contactar al cliente",
+              "type": "string"
+            },
+            {
+              "id": "5416457b-3524-4911-89c4-a568a3224eb8",
+              "name": "contract_version",
+              "value": "1.0",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2432,
+        288
+      ],
+      "id": "cb401dd5-501a-4ba1-a261-26f111a87217",
+      "name": "Preparar entrada Worker Borrador"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "385yC8TxhpCuDCTI",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/385yC8TxhpCuDCTI"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{ $json.request_id }}",
+            "user_message": "={{ $json.user_message }}",
+            "audience": "={{ $json.audience }}",
+            "purpose": "={{ $json.purpose }}",
+            "contract_version": "={{ $json.contract_version }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "user_message",
+              "displayName": "user_message",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "audience",
+              "displayName": "audience",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "contract_version",
+              "displayName": "contract_version",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2672,
+        288
+      ],
+      "id": "30ed1b35-89df-48f9-a255-432ab5fe679d",
+      "name": "Delegar a Worker Borrador",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $json.data?.subject ?? $json.subject ?? 'Respuesta a su consulta' }}",
+        "message": "={{ $json.data?.body ?? $json.body ?? 'Borrador pendiente de revision.' }}",
+        "options": {
+          "sendTo": "={{ $('Normalizar correo entrante').first().json.sender }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2928,
+        208
+      ],
+      "id": "23f0f3a3-e9b5-463c-ac3e-3bd4d4fabacf",
+      "name": "Gmail - Crear borrador HITL",
+      "webhookId": "de20fe4b-c44f-497b-a67a-94ae6820ec77",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VnPLIaR0nVqne5TO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f17268e6-7736-4a45-8115-f50cb9cb6d26",
+              "name": "request_id",
+              "value": "={{ $('Normalizar correo entrante').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "da69ae6c-c5bc-403c-8323-462ec3db0764",
+              "name": "sender",
+              "value": "={{ $('Normalizar correo entrante').first().json.sender }}",
+              "type": "string"
+            },
+            {
+              "id": "f827f284-1dfa-4798-ba28-3b1e025386e8",
+              "name": "subject",
+              "value": "={{ $('Normalizar correo entrante').first().json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "6380a731-4bff-4b79-a030-2cad884fc22f",
+              "name": "calendar_start",
+              "value": "={{ $now.plus({ hours: 24 }).startOf('hour').toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "11b30dbd-20b1-4b7b-b592-adad8c39108b",
+              "name": "calendar_end",
+              "value": "={{ $now.plus({ hours: 24 }).startOf('hour').plus({ minutes: 30 }).toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "ebc31f7e-6bee-46b0-a726-07f0cda33ec7",
+              "name": "draft_created",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "83478fb3-bd3a-41a9-8248-e4ed6555d758",
+              "name": "human_review_required",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3168,
+        208
+      ],
+      "id": "eeaee44b-638c-49cf-9dbe-b55f497f1df2",
+      "name": "Payload minimo para Calendar"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list",
+          "cachedResultName": "Principal"
+        },
+        "start": "={{ $json.calendar_start }}",
+        "end": "={{ $json.calendar_end }}",
+        "additionalFields": {
+          "description": "={{ 'Caso generado automáticamente para revisión humana.\\nRequest ID: ' + $json.request_id + '\\nCliente: ' + $json.sender + '\\nBorrador Gmail creado: sí.' }}",
+          "showMeAs": "transparent",
+          "summary": "={{ 'Seguimiento: ' + $json.subject }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        3408,
+        208
+      ],
+      "id": "fafdcf2d-ca27-4015-a256-77577ecb57ad",
+      "name": "Google Calendar - Crear seguimiento",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "VCzrDalhlzuFve50",
+          "name": "Google Calendar account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger - Correo recibido": {
+      "main": [
+        [
+          {
+            "node": "Normalizar correo entrante",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar correo entrante": {
+      "main": [
+        [
+          {
+            "node": "IF - Correo procesable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Correo procesable": {
+      "main": [
+        [
+          {
+            "node": "Google Contacts - Buscar por email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Correo automatico ignorado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Contacts - Buscar por email": {
+      "main": [
+        [
+          {
+            "node": "IF - Contacto existe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Contacto existe": {
+      "main": [
+        [
+          {
+            "node": "Preparar contacto existente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Contacts - Crear contacto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar contacto existente": {
+      "main": [
+        [
+          {
+            "node": "Input Worker Analisis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Contacts - Crear contacto": {
+      "main": [
+        [
+          {
+            "node": "Preparar contacto creado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar contacto creado": {
+      "main": [
+        [
+          {
+            "node": "Input Worker Analisis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Worker Analisis": {
+      "main": [
+        [
+          {
+            "node": "Delegar a Worker Analisis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delegar a Worker Analisis": {
+      "main": [
+        [
+          {
+            "node": "Preparar entrada Worker Borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar entrada Worker Borrador": {
+      "main": [
+        [
+          {
+            "node": "Delegar a Worker Borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delegar a Worker Borrador": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Crear borrador HITL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Crear borrador HITL": {
+      "main": [
+        [
+          {
+            "node": "Payload minimo para Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payload minimo para Calendar": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar - Crear seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "ea5a37ba-fe69-4704-ab98-a9fa2d4fd3a5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "33253dc15bc8d236b8ab4a9a9e4e43b9db85098220bcb4f2c9300369fc9e7eb3"
+  },
+  "nodeGroups": [],
+  "id": "V22JJhrGm3sxa3FO",
+  "tags": []
+}

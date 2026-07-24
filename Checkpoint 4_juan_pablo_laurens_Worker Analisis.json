@@ -1,0 +1,237 @@
+{
+  "name": "Checkpoint 4 Google - Worker Analisis",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "request_id"
+            },
+            {
+              "name": "user_message"
+            },
+            {
+              "name": "source"
+            },
+            {
+              "name": "contract_version"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        160,
+        400
+      ],
+      "id": "a4b2afe1-ecef-4a26-85c5-90272b7bee49",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.user_message }}",
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"category\": \"FRAUDE\",\n  \"priority\": \"CRITICA\",\n  \"summary\": \"Resumen factual y breve del reclamo\",\n  \"missing_data\": [\n    \"dato faltante\"\n  ],\n  \"risk_indicators\": [\n    \"indicador de riesgo\"\n  ],\n  \"recommended_action\": \"Proximo paso permitido para revision humana\"\n}",
+        "options": {
+          "systemPromptTemplate": "Sos un especialista corporativo en analisis de reclamos de lineas.\nExtrae solamente informacion respaldada por el mensaje recibido.\nUsa una categoria cerrada: FRAUDE, SERVICIO, FACTURACION, MORA_PAGO o SOLICITUD_GENERAL.\nUsa una prioridad cerrada: CRITICA, ALTA, MEDIA o BAJA.\nNo inventes datos, saldos, fechas, politicas ni acciones realizadas.\nSi falta informacion, declarala dentro de missing_data.\nDevuelve solamente el objeto estructurado solicitado.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        400
+      ],
+      "id": "5eba072b-21ea-4f7c-a3a4-a2bf70bbfa0c",
+      "name": "Analizar reclamo",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        480,
+        624
+      ],
+      "id": "6cbf4e9f-b07c-49da-a20d-15fc774abaad",
+      "name": "Groq Chat Model - Worker 1",
+      "credentials": {
+        "groqApi": {
+          "id": "oqPtbJ2zUwfBOIDX",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c7e86107-0a11-4a31-b969-c0f3f23b22cb",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "2c741dfb-401f-42e8-acd5-3c30dfab29c3",
+              "name": "worker",
+              "value": "WORKER_ANALISIS_RECLAMO",
+              "type": "string"
+            },
+            {
+              "id": "46d7b5ea-c24c-4f50-ba31-63969a60eb0b",
+              "name": "request_id",
+              "value": "={{ $('When Executed by Another Workflow').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "c42c5f1b-9d56-4868-8a1e-8313f2037e4f",
+              "name": "data",
+              "value": "={{ $json.output }}",
+              "type": "object"
+            },
+            {
+              "id": "73b1a91f-5e13-47bb-a21c-91975ac42e99",
+              "name": "error",
+              "value": "={{ null }}",
+              "type": "object"
+            },
+            {
+              "id": "46c7c1cf-7f4e-4759-afa6-5e0bd88e8074",
+              "name": "contract_version",
+              "value": "={{ $('When Executed by Another Workflow').first().json.contract_version }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        320
+      ],
+      "id": "9772e0bf-c88c-4863-9386-bc2d418844d8",
+      "name": "Contrato de salida SUCCESS"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "93a0ffa0-06d7-43df-b740-6792f35c9b9a",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "dcffbe44-0dad-4958-aa3b-bfd2960afb9a",
+              "name": "worker",
+              "value": "WORKER_ANALISIS_RECLAMO",
+              "type": "string"
+            },
+            {
+              "id": "6b19a94c-aa9a-4d9d-afe1-ff4b8ec40562",
+              "name": "request_id",
+              "value": "={{ $('When Executed by Another Workflow').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "8bf2e127-ec33-453c-920f-b09e23a8bfa2",
+              "name": "data",
+              "value": "={{ {} }}",
+              "type": "object"
+            },
+            {
+              "id": "3767bea6-30a8-47c3-80e0-ac4188557bdd",
+              "name": "error",
+              "value": "={{ { code: 'WORKER1_ANALYSIS_FAILED', message: $json.error?.message ?? $json.message ?? 'No fue posible analizar el reclamo' } }}",
+              "type": "object"
+            },
+            {
+              "id": "853feff5-85b8-4a28-a806-f64a33b5b367",
+              "name": "contract_version",
+              "value": "={{ $('When Executed by Another Workflow').first().json.contract_version }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        528
+      ],
+      "id": "c59cf173-d4cf-41a5-9759-fe7b67afdc54",
+      "name": "Contrato de salida ERROR"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Analizar reclamo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model - Worker 1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analizar reclamo",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analizar reclamo": {
+      "main": [
+        [
+          {
+            "node": "Contrato de salida SUCCESS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contrato de salida ERROR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "7fa75b7a-9edb-4435-93a2-0707e1079045",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "33253dc15bc8d236b8ab4a9a9e4e43b9db85098220bcb4f2c9300369fc9e7eb3"
+  },
+  "nodeGroups": [],
+  "id": "GnpiaH8KJzwEEqu5",
+  "tags": []
+}

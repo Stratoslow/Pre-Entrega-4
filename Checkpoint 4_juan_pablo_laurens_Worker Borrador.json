@@ -1,0 +1,269 @@
+{
+  "name": "Checkpoint 4 Google - Worker Borrador",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "request_id"
+            },
+            {
+              "name": "user_message"
+            },
+            {
+              "name": "audience"
+            },
+            {
+              "name": "purpose"
+            },
+            {
+              "name": "contract_version"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        160,
+        432
+      ],
+      "id": "e934dd5d-6ae6-4a90-8c61-f106aefafa41",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Redacta un borrador de escalamiento interno usando exclusivamente estos datos:\n\nREQUEST_ID:\n{{ $json.request_id }}\n\nMENSAJE ORIGINAL:\n{{ $json.user_message }}\n\nDESTINATARIO FUNCIONAL:\n{{ $json.audience }}\n\nPROPOSITO:\n{{ $json.purpose }}\n",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Actua como redactor corporativo de escalamiento de reclamos.\nEl texto debe ser factual, profesional y breve.\nNo inventes datos ni afirmes acciones que no se realizaron.\nNo prometas reintegros, bloqueos, compensaciones o resoluciones.\nNo uses lenguaje inclusivo con x, @ o terminaciones forzadas.\nEl cuerpo debe incluir: contexto, riesgo, datos faltantes y accion sugerida.\nDevuelve solo la estructura pedida por el parser.\n"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        512,
+        432
+      ],
+      "id": "22efd4d2-eb11-43ab-be63-70b3d5d52284",
+      "name": "Redactar escalamiento",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        384,
+        640
+      ],
+      "id": "2c9f3428-199f-442e-a6e4-32e73ea35b25",
+      "name": "Groq Chat Model - Worker 2",
+      "credentials": {
+        "groqApi": {
+          "id": "oqPtbJ2zUwfBOIDX",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\": \"[ALTA] Escalamiento de reclamo - sintesis\",\n  \"body\": \"Cuerpo profesional del correo interno\",\n  \"risk_summary\": \"Riesgo principal detectado\",\n  \"human_review_required\": true\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        640,
+        640
+      ],
+      "id": "8d8ca26a-0399-4bab-9d74-cffeefb85095",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a16bbda8-aadd-4366-969b-df3a6ee2c167",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "ddccb570-81bd-4746-ad3f-9badda8214f4",
+              "name": "worker",
+              "value": "WORKER_REDACCION_ESCALAMIENTO",
+              "type": "string"
+            },
+            {
+              "id": "f61e8fa6-187f-4f96-8173-690492755861",
+              "name": "request_id",
+              "value": "={{ $('When Executed by Another Workflow').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "701ec5b4-d3eb-4b1f-8fe5-732ad251a59c",
+              "name": "data",
+              "value": "={{ $json.output }}",
+              "type": "object"
+            },
+            {
+              "id": "380ead2c-7f94-4bfa-aaa5-afbb4fe2fa74",
+              "name": "error",
+              "value": "={{ null }}",
+              "type": "object"
+            },
+            {
+              "id": "b7aa41b7-fbcf-4f95-90b6-fe329ee4b479",
+              "name": "contract_version",
+              "value": "={{ $('When Executed by Another Workflow').first().json.contract_version }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        864,
+        352
+      ],
+      "id": "b449cf20-436d-4983-8c34-93c08dc3d861",
+      "name": "Contrato de salida SUCCESS"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ef3f9622-449f-46d6-8b9c-312e9514e634",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "7966de42-418f-4082-8d88-fafbb734a1dc",
+              "name": "worker",
+              "value": "WORKER_REDACCION_ESCALAMIENTO",
+              "type": "string"
+            },
+            {
+              "id": "0ba0e7d3-e211-4084-b19c-63e66c75eaba",
+              "name": "request_id",
+              "value": "={{ $('When Executed by Another Workflow').first().json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "cea168e3-cccd-475a-a94f-9b80a0d6ff35",
+              "name": "data",
+              "value": "={{ {} }}",
+              "type": "object"
+            },
+            {
+              "id": "219c0ef1-a3af-4a68-9a70-5bcae8b9da2d",
+              "name": "error",
+              "value": "={{ { code: 'WORKER2_DRAFT_FAILED', message: $json.error?.message ?? $json.message ?? 'No fue posible redactar el escalamiento' } }}",
+              "type": "object"
+            },
+            {
+              "id": "f0fc0ee6-5208-4db4-ba61-be16d11fef97",
+              "name": "contract_version",
+              "value": "={{ $('When Executed by Another Workflow').first().json.contract_version }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        864,
+        560
+      ],
+      "id": "6230b20e-d8a8-488e-9129-6d37327cce54",
+      "name": "Contrato de salida ERROR"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Redactar escalamiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model - Worker 2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Redactar escalamiento",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Redactar escalamiento",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redactar escalamiento": {
+      "main": [
+        [
+          {
+            "node": "Contrato de salida SUCCESS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contrato de salida ERROR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "cea35e69-5613-435a-bf8c-a46a0d0b3a0a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "33253dc15bc8d236b8ab4a9a9e4e43b9db85098220bcb4f2c9300369fc9e7eb3"
+  },
+  "nodeGroups": [],
+  "id": "385yC8TxhpCuDCTI",
+  "tags": []
+}
